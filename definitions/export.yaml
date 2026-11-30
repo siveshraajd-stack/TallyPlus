@@ -1,0 +1,280 @@
+master:
+- name: mst_group
+  collection: Group
+  nature: Primary
+  fields:
+  - name: guid
+    field: Guid
+    type: text
+  - name: name
+    field: Name
+    type: text
+  - name: parent
+    field: if $$IsEqual:$Parent:$$SysName:Primary then "" else $Parent
+    type: text
+  - name: primary_group
+    field: _PrimaryGroup
+    type: text
+  - name: is_revenue
+    field: IsRevenue
+    type: logical
+  - name: is_deemedpositive
+    field: IsDeemedPositive
+    type: logical
+  - name: affects_gross_profit
+    field: AffectsGrossProfit
+    type: logical
+- name: mst_ledger
+  collection: Ledger
+  nature: Primary
+  fields:
+  - name: guid
+    field: Guid
+    type: text
+  - name: name
+    field: Name
+    type: text
+  - name: parent
+    field: if $$IsEqual:$Parent:$$SysName:Primary then "" else $Parent
+    type: text
+  - name: is_deemedpositive
+    field: IsDeemedPositive
+    type: logical
+  - name: opening_balance
+    field: OpeningBalance
+    type: amount
+  - name: closing_balance
+    field: ClosingBalance
+    type: amount
+  - name: mailing_state
+    field: LedStateName
+    type: text
+  - name: it_pan
+    field: IncomeTaxNumber
+    type: text
+  - name: gstn
+    field: if $$IsEmpty:$PartyGSTIN then $LedGSTRegDetails[Last].GSTIN else $PartyGSTIN
+    type: text
+  - name: bill_credit_period
+    field: $$Number:$BillCreditPeriod
+    type: number
+- name: mst_vouchertype
+  collection: VoucherType
+  nature: Primary
+  fields:
+  - name: guid
+    field: Guid
+    type: text
+  - name: name
+    field: Name
+    type: text
+  - name: parent
+    field: Parent
+    type: text
+- name: mst_stock_item
+  collection: StockItem
+  nature: Primary
+  fetch:
+  - GstDetails,PartNo
+  fields:
+  - name: guid
+    field: Guid
+    type: text
+  - name: name
+    field: Name
+    type: text
+  - name: parent
+    field: if $$IsEqual:$Parent:$$SysName:Primary then "" else $Parent
+    type: text
+  - name: category
+    field: if $$IsEqual:$Category:$$SysName:NotApplicable then "" else $Category
+    type: text
+  - name: uom
+    field: if $$IsEqual:$BaseUnits:$$SysName:NotApplicable then "" else $BaseUnits
+    type: text
+  - name: opening_balance
+    field: OpeningBalance
+    type: quantity
+  - name: opening_value
+    field: OpeningValue
+    type: amount
+  - name: closing_balance
+    field: ClosingBalance
+    type: quantity
+  - name: closing_rate
+    field: ClosingRate
+    type: rate
+  - name: closing_value
+    field: ClosingValue
+    type: amount
+  - name: gst_hsn_code
+    field: InfGSTHSNCode
+    type: text
+  - name: gst_rate
+    field: InfGSTIGSTRate
+    type: number
+- name: mst_opening_bill_allocation
+  collection: Ledger.BillAllocations
+  nature: Derived
+  filters:
+  - $$NumItems:BillAllocations > 0
+  fields:
+  - name: ledger
+    field: ..Name
+    type: text
+  - name: opening_balance
+    field: OpeningBalance
+    type: amount
+  - name: bill_date
+    field: BillDate
+    type: date
+  - name: name
+    field: Name
+    type: text
+  - name: bill_credit_period
+    field: $$Number:$BillCreditPeriod
+    type: number
+  - name: is_advance
+    field: IsAdvance
+    type: logical
+transaction:
+- name: trn_voucher
+  collection: Voucher
+  nature: Primary
+  fetch:
+  - Narration,PartyLedgerName,PlaceOfSupply,Reference,ReferenceDate
+  filters:
+  - NOT $IsCancelled
+  - NOT $IsOptional
+  fields:
+  - name: guid
+    field: Guid
+    type: text
+  - name: date
+    field: Date
+    type: date
+  - name: voucher_type
+    field: VoucherTypeName
+    type: text
+  - name: voucher_number
+    field: VoucherNumber
+    type: text
+  - name: reference_number
+    field: Reference
+    type: text
+  - name: narration
+    field: Narration
+    type: text
+  - name: party_name
+    field: PartyLedgerName
+    type: text
+  - name: place_of_supply
+    field: PlaceOfSupply
+    type: text
+  - name: is_invoice
+    field: IsInvoice
+    type: logical
+- name: trn_accounting
+  collection: Voucher.AllLedgerEntries
+  nature: Derived
+  fetch:
+  - AllLedgerEntries
+  filters:
+  - NOT $IsCancelled
+  - NOT $IsOptional
+  - $$NumItems:AllLedgerEntries > 0
+  fields:
+  - name: guid
+    field: Guid
+    type: text
+  - name: ledger
+    field: LedgerName
+    type: text
+  - name: amount
+    field: Amount
+    type: amount
+- name: trn_inventory
+  collection: Voucher.AllInventoryEntries
+  nature: Derived
+  fetch:
+  - AllInventoryEntries
+  filters:
+  - NOT $IsCancelled
+  - NOT $IsOptional
+  - $$NumItems:AllInventoryEntries > 0
+  fields:
+  - name: guid
+    field: Guid
+    type: text
+  - name: item
+    field: StockItemName
+    type: text
+  - name: quantity
+    field: ActualQty
+    type: quantity
+  - name: rate
+    field: Rate
+    type: rate
+  - name: amount
+    field: Amount
+    type: amount
+  - name: godown
+    field: GodownName
+    type: text
+- name: trn_bill
+  collection: Voucher.AllLedgerEntries.BillAllocations
+  nature: Derived
+  fetch:
+  - AllLedgerEntries
+  filters:
+  - NOT $IsCancelled
+  - NOT $IsOptional
+  - $$NumItems:AllLedgerEntries > 0
+  fields:
+  - name: guid
+    field: Guid
+    type: text
+  - name: ledger
+    field: LedgerName
+    type: text
+  - name: name
+    field: Name
+    type: text
+  - name: amount
+    field: Amount
+    type: amount
+  - name: billtype
+    field: BillType
+    type: text
+  - name: bill_credit_period
+    field: $$Number:$BillCreditPeriod
+    type: number
+system:
+- name: company_info
+  collection: Company
+  nature: Primary
+  filters:
+  - $$IsEqual:##SVCurrentCompany:$Name
+  fields:
+  - name: name
+    field: Name
+    type: text
+  - name: books_from
+    field: BooksFrom
+    type: date
+  - name: last_voucher_date
+    field: LastVoucherDate
+    type: date
+  - name: alter_id_master
+    field: AltMstId
+    type: number
+  - name: alter_id_transaction
+    field: AltVchId
+    type: number
+- name: company_list
+  collection: Company
+  nature: Primary
+  fields:
+  - name: name
+    field: Name
+    type: text
